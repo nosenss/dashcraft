@@ -23,6 +23,10 @@ export function Overview({ reports, failed, period }: Props) {
   const total = (f: (r: NetworkReport["totals"]) => number | null) => reports.reduce((s, r) => s + (f(r.totals) ?? 0), 0);
   const prevTotal = (f: (r: NetworkReport["totals"]) => number | null) => reports.reduce((s, r) => s + (f(r.prevTotals) ?? 0), 0);
 
+  const growth = reports.length > 0 && reports.every((r) => r.totals.followersDelta != null)
+    ? total((t) => t.followersDelta)
+    : null;
+
   // Лучшие посты по всем аккаунтам — по отношению к медиане своего аккаунта, чтобы TikTok и Telegram были сравнимы
   const best = reports
     .flatMap((r) => r.posts.map((p) => ({ ...p, slug: r.slug, accountId: r.account.id, source: r.shared ? r.account.name : r.label })))
@@ -44,7 +48,7 @@ export function Overview({ reports, failed, period }: Props) {
             big
             label="Подписчики"
             hint={reports.length > 1 ? "Сумма по всем аккаунтам. Один человек может быть подписан на несколько, поэтому людей может быть меньше" : undefined}
-            value={fmtInt(total((t) => t.followers))} delta={<Delta cur={0} abs={fmtSigned(total((t) => t.followersDelta))} suffix="за период" />} />
+            value={fmtInt(total((t) => t.followers))} delta={<Delta cur={0} abs={fmtSigned(growth)} suffix="за период" />} />
           <Kpi big label="Просмотры постов" value={fmtCompact(total((t) => t.views))} delta={<Delta cur={total((t) => t.views)} prev={prevTotal((t) => t.views)} />} />
           <Kpi big label="Реакции на посты" hint="Лайки, комментарии, репосты и сохранения на постах за период, по всем сетям" value={fmtInt(total((t) => t.engagement))} delta={<Delta cur={total((t) => t.engagement)} prev={prevTotal((t) => t.engagement)} />} />
           <Kpi big label="Публикаций" value={fmtInt(total((t) => t.posts))} delta={<Delta cur={total((t) => t.posts)} prev={prevTotal((t) => t.posts)} />} />
