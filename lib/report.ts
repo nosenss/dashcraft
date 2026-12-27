@@ -4,7 +4,7 @@ import { ALL, inScope, listTabs, pickAccount, sameProject, type AccountTab, type
 import { addDays, eachDay, type Period } from "./dates";
 import type { RawAccount, RawHistoryRow, RawPost } from "./livedune/types";
 import {
-  engagementOf, median, pct, totalsOf,
+  engagementOf, followerChange, median, pct, totalsOf,
   type Day, type PostRow, type Totals,
 } from "./metrics";
 import { GENERIC_PARTS, networkForType, type Part, type Parts, type Slug } from "./networks";
@@ -94,7 +94,8 @@ function buildDays(dates: string[], history: Map<string, RawHistoryRow>, posts: 
   return dates.map((date) => {
     const h = history.get(date);
     const followers = n(h?.followers);
-    const followersDelta = followers != null && last != null ? followers - last : null;
+    // Для ER допустим последний доступный замер, для прироста нужны соседние даты.
+    const followersBefore = n(history.get(addDays(date, -1))?.followers);
     if (followers != null) last = followers;
 
     const ps = byDate.get(date) ?? [];
@@ -110,7 +111,8 @@ function buildDays(dates: string[], history: Map<string, RawHistoryRow>, posts: 
     return {
       date,
       followers,
-      followersDelta,
+      followersBefore,
+      followersDelta: followerChange(followersBefore, followers),
       gained: n(h?.gained),
       lost: n(h?.lost),
       accReach: n(h?.reach?.total),
@@ -173,7 +175,7 @@ async function reportFor(src: Source, tab: AccountTab, acc: RawAccount, period: 
       const f = followersOn(history, p.date);
       return { ...p, er: pct(p.engagement, f), vsMedian: med ? p.views / med : null };
     });
-    return { posts, days, totals: totalsOf(posts, days, before), med };
+    return { posts, days, totals: totalsOf(posts, days, days[0]?.followersBefore ?? null), med };
   };
 
   const cur = make(period.from, period.to);

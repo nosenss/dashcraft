@@ -27,6 +27,7 @@ export type PostRow = Counts & {
 
 export type Day = {
   date: string;
+  followersBefore: number | null;
   followers: number | null;
   followersDelta: number | null;
   gained: number | null;
@@ -88,7 +89,12 @@ export function engagementOf(c: Pick<Counts, "likes" | "comments" | "shares" | "
   return c.likes + c.comments + c.shares + c.saves;
 }
 
-// Итоги по набору постов и дней: формулы как в Livedune
+// Для полного периода нужны оба замера, включая конец дня перед его началом.
+export function followerChange(before: number | null, end: number | null) {
+  return before != null && end != null ? end - before : null;
+}
+
+// Итоги по набору постов и дней
 export function totalsOf(posts: PostRow[], days: Day[], followersBefore: number | null): Totals {
   const n = posts.length;
   const views = posts.reduce((s, p) => s + p.views, 0);
@@ -100,10 +106,7 @@ export function totalsOf(posts: PostRow[], days: Day[], followersBefore: number 
   const saves = posts.reduce((s, p) => s + p.saves, 0);
   const engagement = likes + comments + shares + saves;
 
-  const withFollowers = days.filter((d) => d.followers != null);
-  const followers = withFollowers.at(-1)?.followers ?? null;
-  // Как в Livedune: разница между первым и последним днём периода
-  const start = withFollowers[0]?.followers ?? followersBefore;
+  const followers = days.filter((d) => d.followers != null).at(-1)?.followers ?? null;
   const avgViews = n ? views / n : null;
   const avgReach = n && reach != null ? reach / n : null;
   const avgEngagement = n ? engagement / n : null;
@@ -111,7 +114,7 @@ export function totalsOf(posts: PostRow[], days: Day[], followersBefore: number 
   return {
     views, reach, likes, comments, shares, saves, engagement,
     followers,
-    followersDelta: followers != null && start != null ? followers - start : null,
+    followersDelta: followerChange(followersBefore, days.at(-1)?.followers ?? null),
     gained: sum(days.map((d) => d.gained)),
     lost: sum(days.map((d) => d.lost)),
     accReach: sum(days.map((d) => d.accReach)),
@@ -154,7 +157,8 @@ export function bucketDays(days: Day[], grain: Grain): Day[] {
     return {
       date,
       followers,
-      followersDelta: sum(ds.map((d) => d.followersDelta)),
+      followersBefore: ds[0].followersBefore,
+      followersDelta: followerChange(ds[0].followersBefore, ds.at(-1)!.followers),
       gained: sum(ds.map((d) => d.gained)),
       lost: sum(ds.map((d) => d.lost)),
       accReach: sum(ds.map((d) => d.accReach)),

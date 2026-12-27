@@ -86,7 +86,7 @@ export function NetworkView({ report }: { report: NetworkReport }) {
         <StageHead step={++step} title="Аудитория" sub="Подписчики на конец каждого дня и изменение за день" />
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Kpi big label="Подписчики" value={fmtInt(t.followers)} delta={<Delta cur={t.followers} abs={fmtSigned(t.followersDelta)} suffix="за период" />} />
-          <Kpi label="На начало периода" value={fmtInt(t.followers != null && t.followersDelta != null ? t.followers - t.followersDelta : null)} />
+          <Kpi label="На начало периода" hint="Число подписчиков на конец дня перед выбранным периодом. Если нет замера на начало или конец периода, вместо прироста показан прочерк." value={fmtInt(report.days[0]?.followersBefore)} />
           {t.gained != null && <Kpi label="Пришло" value={fmtInt(t.gained)} delta={<Delta cur={t.gained} prev={p.gained} />} />}
           {t.lost != null && <Kpi label="Ушло" value={fmtInt(t.lost)} delta={<Delta cur={t.lost} prev={p.lost} invert />} />}
         </div>
